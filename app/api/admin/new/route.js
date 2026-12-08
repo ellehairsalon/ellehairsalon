@@ -56,7 +56,7 @@ export async function POST(req) {
   } else {
     if (!/^\d{4}-\d{2}-\d{2}T/.test(starts_at || '')) return bad('Elige día y hora.', 400);
     start = new Date(starts_at).toISOString();
-    const { slots } = await getGroupSlots(String(starts_at).slice(0, 10), ids, [], 0);
+    const { slots } = await getGroupSlots(String(starts_at).slice(0, 10), ids, [], 0, 15);
     const slot = slots.find((s) => +new Date(s.starts_at) === +new Date(starts_at));
     if (slot) stylist_id = slot.stylist_id;
     else if (force) { // Elena decide agendar fuera de los horarios libres (con aviso previo en pantalla)

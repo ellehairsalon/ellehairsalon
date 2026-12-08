@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { waLink, confirmText } from '@/lib/wa';
 import { svcEmoji } from '@/lib/emoji';
+import EditAppt from './EditAppt';
 
 const PX = 64; // 64 px por hora
 const min = (iso) => { const t = new Date(+new Date(iso) - 5 * 3600000); return t.getUTCHours() * 60 + t.getUTCMinutes(); };
@@ -36,6 +37,7 @@ export default function DayView({ appts, isToday, date, policyHours = 10, bonus,
   const [note, setNote] = useState('');
   const [undo, setUndo] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [edit, setEdit] = useState(null); // ventana "Modificar cita": la cita elegida
   const [pay, setPay] = useState(null); // ventana de cobro: { a, amount, method, edit }
   const timer = useRef(null);
   const [ghost, setGhost] = useState(null); // vista previa de la cita que se está agendando
@@ -138,10 +140,10 @@ export default function DayView({ appts, isToday, date, policyHours = 10, bonus,
   return (
     <>
       <div className="tl" style={{ height: (END - START) * PX }}
-        onMouseMove={(e) => { if (e.target.closest('.blk')) { setHover(null); return; } const y = e.clientY - e.currentTarget.getBoundingClientRect().top; setHover(Math.floor(((y / PX) * 60 + START * 60) / 30) * 30); }}
+        onMouseMove={(e) => { if (e.target.closest('.blk')) { setHover(null); return; } const y = e.clientY - e.currentTarget.getBoundingClientRect().top; setHover(Math.floor(((y / PX) * 60 + START * 60) / 15) * 15); }}
         onMouseLeave={() => setHover(null)}
-        onClick={(e) => { if (e.target.closest('.blk')) return; const y = e.clientY - e.currentTarget.getBoundingClientRect().top; const m = Math.floor(((y / PX) * 60 + START * 60) / 30) * 30; window.dispatchEvent(new CustomEvent('elle:new', { detail: { date, min: m } })); }}>
-        {hover !== null && !ghost && <div className="tl-hover" style={{ top: ((hover - START * 60) * PX) / 60, height: PX / 2 }}><span>＋ Agendar {String(Math.floor(hover / 60)).padStart(2, '0')}:{String(hover % 60).padStart(2, '0')}</span></div>}
+        onClick={(e) => { if (e.target.closest('.blk')) return; const y = e.clientY - e.currentTarget.getBoundingClientRect().top; const m = Math.floor(((y / PX) * 60 + START * 60) / 15) * 15; window.dispatchEvent(new CustomEvent('elle:new', { detail: { date, min: m } })); }}>
+        {hover !== null && !ghost && <div className="tl-hover" style={{ top: ((hover - START * 60) * PX) / 60, height: PX / 4 }}><span>＋ Agendar {String(Math.floor(hover / 60)).padStart(2, '0')}:{String(hover % 60).padStart(2, '0')}</span></div>}
         {ghost && <div className="blk ghost" style={{ top: ((ghost.s - START * 60) * PX) / 60 + 2, height: Math.max(((ghost.e - ghost.s) * PX) / 60 - 5, 30), left: '4px', width: 'calc(100% - 6px)', right: 'auto' }}><b>{ghost.label}</b><span>{String(Math.floor(ghost.s / 60)).padStart(2, '0')}:{String(ghost.s % 60).padStart(2, '0')} · nueva cita</span></div>}
         {lunch && lunch.e > START * 60 && lunch.s < END * 60 && <div className="lunch" style={{ top: ((Math.max(lunch.s, START * 60) - START * 60) * PX) / 60, height: ((Math.min(lunch.e, END * 60) - Math.max(lunch.s, START * 60)) * PX) / 60 }}><span>🍽️ Almuerzo</span></div>}
         {hours.map((h) => <div key={h} className="hr" style={{ top: (h - START) * PX }}><span>{h}:00</span></div>)}
@@ -208,6 +210,7 @@ export default function DayView({ appts, isToday, date, policyHours = 10, bonus,
               {sel.clients.internal_notes && <div className="m-note"><b>Nota interna</b>{sel.clients.internal_notes}</div>}
 
               {st === 'pending' && <a className="btn primary full" href="/admin/pendientes">Responder solicitud</a>}
+              {st === 'confirmed' && !sel.started_at && <button className="btn soft full m-edit" onClick={() => { setEdit(sel); setSel(null); }}>✏️ Modificar cita</button>}
               {st === 'confirmed' && (
                 <div className="m-row main">
                   {!sel.started_at && !sel.checked_in_at && <button className="btn tint" disabled={busy} onClick={() => quick(sel, 'checkin')}>Llegó</button>}
@@ -239,6 +242,9 @@ export default function DayView({ appts, isToday, date, policyHours = 10, bonus,
           </div>
         );
       })()}
+      {edit && <EditAppt a={edit} group={edit.group_id ? appts.filter((x) => x.group_id === edit.group_id) : [edit]} hm={hm} longDate={longDate}
+        onClose={() => setEdit(null)}
+        onSave={async (startsAt) => { const j = await call(edit.id, 'move', { starts_at: startsAt }); if (j) { setEdit(null); if (!j.same) showUndo({ id: edit.id, action: 'undo_move', extra: { prev: j.prev }, label: 'Cita movida. El aviso para el cliente quedó en Pendientes.' }); } }} busy={busy} />}
       {pay && (
         <div className="modal-scrim" onClick={() => setPay(null)}>
           <div className="modal pay-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>

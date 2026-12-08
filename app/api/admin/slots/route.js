@@ -40,6 +40,7 @@ export async function GET(req) {
     }
     return Response.json({ slot: null });
   }
-  const { slots } = await getGroupSlots(p.get('date'), ids, [], 0);
+  const ignore = (p.get('ignore') || '').split(',').filter(Boolean);
+  const { slots } = await getGroupSlots(p.get('date'), ids, ignore, 0, 15); // en el panel, de a 15 min
   return Response.json({ slots });
 }

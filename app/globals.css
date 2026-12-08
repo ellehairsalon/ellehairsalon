@@ -1046,3 +1046,4 @@ h1 em,h2 em { font-weight:400; }
 .lsheet-opt em { font-style:normal; font-size:.9375rem; font-weight:600; white-space:nowrap; color:var(--ink); }
 .lsheet-x { display:block; margin:14px auto 0; min-height:44px; font-size:1rem; }
 @media (min-width:700px){ .lsheet-bg { align-items:center; } .lsheet { border-radius:24px; } }
+.m-edit{margin:0 0 10px}

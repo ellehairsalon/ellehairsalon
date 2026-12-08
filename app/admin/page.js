@@ -19,7 +19,7 @@ export default async function Admin({ searchParams }) {
   const payCols = (await paySupported()) ? ',paid_amount,paid_method' : ''; // columnas de migration-15
   const [{ data }, { data: bdays }, { data: cfg }] = await Promise.all([
     db.from('appointments')
-      .select('id,client_id,starts_at,ends_at,status,price,early_fee,notes,client_note,manage_token,group_id,guest_name,checked_in_at,started_at,change_starts_at,services(name,service_categories(name)),stylists(name),clients(full_name,phone,internal_notes)' + payCols)
+      .select('id,client_id,service_id,starts_at,ends_at,status,price,early_fee,notes,client_note,manage_token,group_id,guest_name,checked_in_at,started_at,change_starts_at,services(name,service_categories(name)),stylists(name),clients(full_name,phone,internal_notes)' + payCols)
       .gte('starts_at', `${date}T00:00:00${TZ}`).lte('starts_at', `${date}T23:59:59${TZ}`)
       .neq('status', 'cancelled').order('starts_at'),
     db.from('clients').select('id,full_name').eq('birthday_month', m).eq('birthday_day', d),
